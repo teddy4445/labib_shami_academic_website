@@ -115,3 +115,59 @@
     apply(valid ? initial : 'all', true);
   });
 })();
+
+
+/* Keep the primary and footer navigation consistent across every page. */
+(function () {
+  'use strict';
+  var script = document.currentScript;
+  if (!script) return;
+  var root = new URL('../', script.src);
+  var addLink = function (list, file, label, afterFile) {
+    var target = new URL(file, root).pathname;
+    var links = list.querySelectorAll('a');
+    for (var i = 0; i < links.length; i++) {
+      if (new URL(links[i].getAttribute('href'), location.href).pathname === target) return;
+    }
+    var li = document.createElement('li');
+    var a = document.createElement('a');
+    a.href = new URL(file, root).href;
+    a.textContent = label;
+    if (location.pathname.replace(/\/$/, '') === target.replace(/\/$/, '')) a.setAttribute('aria-current', 'page');
+    li.appendChild(a);
+    var previous = list.querySelector('a[href]');
+    links = list.querySelectorAll('a');
+    for (var j = 0; j < links.length; j++) {
+      if (new URL(links[j].getAttribute('href'), location.href).pathname === new URL(afterFile, root).pathname) { previous = links[j]; break; }
+    }
+    if (previous && previous.parentNode === list) list.insertBefore(li, previous.nextSibling);
+    else if (previous && previous.closest('li')) list.insertBefore(li, previous.closest('li').nextSibling);
+    else list.appendChild(li);
+  };
+  var reorder = function (list, files) {
+    var items = {};
+    var rows = list.querySelectorAll(':scope > li');
+    for (var i = 0; i < rows.length; i++) {
+      var a = rows[i].querySelector('a');
+      if (a) items[new URL(a.getAttribute('href'), location.href).pathname] = rows[i];
+    }
+    for (var j = 0; j < files.length; j++) {
+      var path = new URL(files[j], root).pathname;
+      if (items[path]) list.appendChild(items[path]);
+    }
+  };
+  var mainOrder = ['about.html', 'research.html', 'books.html', 'policy.html', 'media.html', 'teaching.html', 'tax-lab.html'];
+  var footerOrder = mainOrder.concat(['accessibility.html']);
+  var primary = document.querySelectorAll('.site-nav ul');
+  for (var i = 0; i < primary.length; i++) {
+    addLink(primary[i], 'books.html', 'Books', 'research.html');
+    addLink(primary[i], 'tax-lab.html', 'Tax Lab', 'teaching.html');
+    reorder(primary[i], mainOrder);
+  }
+  var footers = document.querySelectorAll('.site-footer nav[aria-label="Footer"] ul');
+  for (var k = 0; k < footers.length; k++) {
+    addLink(footers[k], 'books.html', 'Books', 'research.html');
+    addLink(footers[k], 'tax-lab.html', 'Tax Lab', 'teaching.html');
+    reorder(footers[k], footerOrder);
+  }
+})();
